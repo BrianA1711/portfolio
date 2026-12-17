@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="https://tbaria.com/projects/persist.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task tracker</title>
+  <style>
+    :root {
+      --bg-black: #0c0d10;
+      --surface-black: #16181f;
+      --navy: #14244b;
+      --navy-dark: #0f1b38;
+      --clay: #f4f1ea;
+      --gold: #f5c242;
+      --gold-dark: #d9a326;
+      --shadow-heavy: 0 18px 38px rgba(0, 0, 0, 0.72);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-black);
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(20, 36, 75, 0.35), transparent 45%),
+        radial-gradient(circle at 82% 85%, rgba(245, 194, 66, 0.08), transparent 45%),
+        radial-gradient(rgba(244, 241, 234, 0.07) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 26px 26px;
+      color: var(--clay);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Control Bar */
+    .top-bar {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1040px, calc(100% - 28px));
+      background: rgba(18, 20, 27, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(245, 194, 66, 0.28);
+      border-radius: 20px;
+      padding: 16px 22px;
+      box-shadow: var(--shadow-heavy);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .app-badge {
+      background: var(--gold);
+      color: var(--bg-black);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .app-badge::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--bg-black);
+    }
+
+    .welcome-title {
+      font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--clay);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sync-status {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: rgba(244, 241, 234, 0.7);
+      background: rgba(244, 241, 234, 0.07);
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+
+    .sync-dot.connected {
+      background: #4ade80;
+    }
+
+    /* Auth Controls */
+    .auth-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(20, 36, 75, 0.85);
+      border: 1.5px solid var(--gold);
+      color: var(--clay);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .user-pill span {
+      color: var(--gold);
+    }
+
+    .btn-auth {
+      border: 1.5px solid rgba(245, 194, 66, 0.45);
+      background: rgba(244, 241, 234, 0.06);
+      color: var(--clay);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-auth:hover {
+      background: rgba(245, 194, 66, 0.16);
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .btn-auth.primary {
+      background: var(--gold);
+      color: var(--bg-black);
+      border-color: var(--gold);
+    }
+
+    .btn-auth.primary:hover {
+      background: var(--gold-dark);
+    }
+
+    .btn-auth.danger {
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+
+    .btn-auth.danger:hover {
+      background: rgba(248, 113, 113, 0.16);
+      border-color: #f87171;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field-input {
+      background: rgba(244, 241, 234, 0.07);
+      border: 1.5px solid rgba(244, 241, 234, 0.16);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--clay);
+      outline: none;
+      transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .field-input::placeholder {
+      color: rgba(244, 241, 234, 0.44);
+    }
+
+    .field-input:focus {
+      background: rgba(244, 241, 234, 0.11);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 194, 66, 0.18);
+    }
+
+    .field-user {
+      width: 125px;
+    }
+
+    .field-category {
+      width: 145px;
+    }
+
+    .field-message {
+      flex: 1 1 240px;
+    }
+
+    select.field-category {
+      cursor: pointer;
+    }
+
+    select.field-category option {
+      background: var(--surface-black);
+      color: var(--clay);
+    }
+
+    .add-btn {
+      background: var(--gold);
+      color: var(--bg-black);
+      border: none;
+      border-radius: 12px;
+      padding: 11px 22px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.14s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 6px 16px rgba(245, 194, 66, 0.25);
+    }
+
+    .add-btn:hover {
+      background: var(--gold-dark);
+      transform: translateY(-1px);
+    }
+
+    .add-btn:active {
+      transform: translateY(0);
+    }
+
+    .add-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Fullscreen Scatter Board */
+    .board {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .empty-hint {
+      position: absolute;
+      top: 57%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: rgba(244, 241, 234, 0.42);
+      font-size: 0.96rem;
+      line-height: 1.55;
+      transition: opacity 0.25s ease;
+      max-width: 380px;
+      padding: 0 16px;
+    }
+
+    .empty-hint.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .empty-hint .prompt-link {
+      color: var(--gold);
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    /* Sticky Note Styling: Navy Blue + Bold Golden Yellow Outline + Rounded Corners + Clay White Text */
+    .sticky-note {
+      position: absolute;
+      width: 245px;
+      min-height: 185px;
+      padding: 16px 18px 18px;
+      border-radius: 18px;
+      background: linear-gradient(155deg, var(--navy) 0%, var(--navy-dark) 100%);
+      border: 4px solid var(--gold);
+      color: var(--clay);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.65);
+      cursor: grab;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: box-shadow 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sticky-note:hover {
+      box-shadow: 0 22px 42px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(245, 194, 66, 0.35);
+    }
+
+    .sticky-note.dragging {
+      cursor: grabbing;
+      box-shadow: 0 28px 52px rgba(0, 0, 0, 0.88);
+      transition: none;
+    }
+
+    .note-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .note-category-badge {
+      background: rgba(245, 194, 66, 0.16);
+      border: 1px solid rgba(245, 194, 66, 0.55);
+      color: var(--gold);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      max-width: 155px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .delete-note {
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(244, 241, 234, 0.12);
+      color: var(--clay);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .sticky-note:hover .delete-note,
+    .sticky-note:focus-within .delete-note {
+      opacity: 1;
+    }
+
+    .delete-note:hover {
+      background: var(--gold);
+      color: var(--bg-black);
+      transform: scale(1.1);
+    }
+
+    .note-text {
+      font-size: 0.98rem;
+      font-weight: 500;
+      line-height: 1.48;
+      color: var(--clay);
+      word-break: break-word;
+      white-space: pre-wrap;
+      flex: 1;
+    }
+
+    .note-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(244, 241, 234, 0.14);
+      padding-top: 8px;
+      font-size: 0.72rem;
+      color: rgba(244, 241, 234, 0.72);
+    }
+
+    .note-author {
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    /* Auth Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 9, 13, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2500;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .auth-modal {
+      width: 100%;
+      max-width: 390px;
+      background: linear-gradient(160deg, var(--navy) 0%, var(--navy-dark) 100%);
+      border: 3px solid var(--gold);
+      border-radius: 22px;
+      padding: 26px 24px;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.85);
+      color: var(--clay);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s ease;
+    }
+
+    .modal-backdrop.open .auth-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--clay);
+    }
+
+    .modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(244, 241, 234, 0.22);
+      background: rgba(244, 241, 234, 0.08);
+      color: var(--clay);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      background: var(--gold);
+      color: var(--bg-black);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(12, 13, 16, 0.55);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 194, 66, 0.25);
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: rgba(244, 241, 234, 0.72);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .auth-tab.active {
+      background: var(--gold);
+      color: var(--bg-black);
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .auth-label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: rgba(244, 241, 234, 0.85);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .auth-input {
+      width: 100%;
+      background: rgba(12, 13, 16, 0.65);
+      border: 1.5px solid rgba(244, 241, 234, 0.24);
+      border-radius: 11px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      color: var(--clay);
+      outline: none;
+    }
+
+    .auth-input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 194, 66, 0.2);
+    }
+
+    .pin-input {
+      letter-spacing: 0.35em;
+      font-weight: 800;
+      text-align: center;
+      font-size: 1.15rem;
+    }
+
+    .auth-error {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 9px;
+      padding: 8px 11px;
+      display: none;
+    }
+
+    .auth-error.visible {
+      display: block;
+    }
+
+    .auth-submit {
+      margin-top: 4px;
+      width: 100%;
+      background: var(--gold);
+      color: var(--bg-black);
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+
+    .auth-submit:hover {
+      background: var(--gold-dark);
+    }
+
+    .storage-hint {
+      font-size: 0.72rem;
+      color: rgba(244, 241, 234, 0.6);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--navy);
+      border: 2px solid var(--gold);
+      color: var(--clay);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-heavy);
+      z-index: 3000;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.84) rotate(0deg);
+      }
+      100% {
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .top-bar {
+        top: 12px;
+        padding: 12px 14px;
+      }
+      .field-user,
+      .field-category {
+        flex: 1 1 110px;
+      }
+      .add-btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .sticky-note {
+        width: 205px;
+        min-height: 155px;
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar" id="topBar">
+    <div class="header-row">
+      <div class="brand-group">
+        <span class="app-badge">Task tracker</span>
+        <h1 class="welcome-title" id="welcomeTitle">Hey BJ, what's the plan ?</h1>
+      </div>
+
+      <div class="header-actions">
+        <div class="sync-status" id="syncStatus">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncText">Local Storage Mode</span>
+        </div>
+
+        <!-- Logged Out Auth Buttons -->
+        <div class="auth-controls" id="loggedOutControls">
+          <button type="button" class="btn-auth" id="openLoginBtn">Log In</button>
+          <button type="button" class="btn-auth primary" id="openSignupBtn">Sign Up</button>
+        </div>
+
+        <!-- Logged In User Info + Log Out Button -->
+        <div class="auth-controls" id="loggedInControls" style="display: none;">
+          <div class="user-pill">Signed in: <span id="activeUserLabel">@BJ</span></div>
+          <button type="button" class="btn-auth danger" id="logoutBtn">Log Out</button>
+        </div>
+      </div>
+    </div>
+
+    <form class="input-row" id="noteForm" autocomplete="off">
+      <input
+        type="text"
+        id="usernameInput"
+        class="field-input field-user"
+        placeholder="Username"
+        value="BJ"
+        maxlength="30"
+        aria-label="Username"
+      />
+
+      <select id="categoryInput" class="field-input field-category" aria-label="Note Category">
+        <option value="General">General</option>
+        <option value="Work">Work</option>
+        <option value="School">School</option>
+        <option value="Urgent">Urgent</option>
+        <option value="Idea">Idea</option>
+      </select>
+
+      <input
+        type="text"
+        id="noteInput"
+        class="field-input field-message"
+        placeholder="Type a sticky note..."
+        maxlength="240"
+        aria-label="Type a sticky note"
+      />
+
+      <button type="submit" class="add-btn" id="addBtn">Add</button>
+    </form>
+  </header>
+
+  <main class="board" id="board">
+    <p class="empty-hint" id="emptyHint">
+      Type a note above and click <strong>Add</strong> to scatter it across your board.<br />
+      <button type="button" class="prompt-link" id="hintLoginTrigger">Log In or Sign Up</button> with a 4-digit PIN to save your own private sticky board.
+    </p>
+  </main>
+
+  <!-- Sign Up / Log In Modal -->
+  <div class="modal-backdrop" id="authModalBackdrop" aria-hidden="true">
+    <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="authModalTitle">Log In</h2>
+        <button type="button" class="modal-close" id="closeAuthModal" aria-label="Close">×</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabLogin">Log In</button>
+        <button type="button" class="auth-tab" id="tabSignup">Sign Up</button>
+      </div>
+
+      <form class="auth-form" id="authForm" autocomplete="off">
+        <label class="auth-label">
+          Username
+          <input
+            type="text"
+            id="authUsername"
+            class="auth-input"
+            placeholder="e.g. BJ"
+            maxlength="24"
+            required
+          />
+        </label>
+
+        <label class="auth-label">
+          4-Digit PIN
+          <input
+            type="password"
+            id="authPin"
+            class="auth-input pin-input"
+            placeholder="••••"
+            inputmode="numeric"
+            pattern="\d{4}"
+            maxlength="4"
+            required
+          />
+        </label>
+
+        <div class="auth-error" id="authError"></div>
+
+        <button type="submit" class="auth-submit" id="authSubmitBtn">Log In</button>
+      </form>
+
+      <p class="storage-hint" id="storageKeyHint">
+        Saves each account & board under its own separate localStorage key.
+      </p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. GOOGLE FORMS & GOOGLE SHEETS CONFIGURATION
+    // Paste your Google Form POST URL, Published Sheet CSV URL, and entry IDs
+    // =========================================================================
+    const GOOGLE_FORM_ACTION_URL = ""; // e.g. "https://docs.google.com/forms/d/e/YOUR_FORM_ID/formResponse"
+    const GOOGLE_SHEET_CSV_URL = "";   // e.g. "https://docs.google.com/spreadsheets/d/e/YOUR_SHEET_ID/pub?output=csv"
+
+    const FORM_FIELDS = {
+      username: "entry.111111111", // Question 1: Username
+      category: "entry.222222222", // Question 2: Note Category
+      message:  "entry.333333333", // Question 3: Note Message
+      position: "entry.444444444"  // Question 4: Note Position/Rotation (e.g. "x:240,y:190,rot:-3.5")
+    };
+
+    // =========================================================================
+    // 2. SEPARATE LOCALSTORAGE KEYS PER USER
+    // =========================================================================
+    const ACTIVE_SESSION_KEY = "task_tracker_active_session";
+
+    function normalizeUsername(name) {
+      return (name || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+    }
+
+    // Separate key for each user's account credentials (username + 4-digit PIN)
+    function getUserAccountKey(username) {
+      return `task_tracker_user_${normalizeUsername(username)}`;
+    }
+
+    // Separate key for each user's sticky notes board
+    function getUserNotesKey(username) {
+      const slug = normalizeUsername(username);
+      return slug ? `task_tracker_notes_${slug}` : "task_tracker_notes_guest";
+    }
+
+    // =========================================================================
+    // 3. DOM ELEMENTS & APP STATE
+    // =========================================================================
+    const topBar = document.getElementById("topBar");
+    const welcomeTitle = document.getElementById("welcomeTitle");
+    const noteForm = document.getElementById("noteForm");
+    const usernameInput = document.getElementById("usernameInput");
+    const categoryInput = document.getElementById("categoryInput");
+    const noteInput = document.getElementById("noteInput");
+    const board = document.getElementById("board");
+    const emptyHint = document.getElementById("emptyHint");
+    const syncDot = document.getElementById("syncDot");
+    const syncText = document.getElementById("syncText");
+    const toastEl = document.getElementById("toast");
+
+    // Auth Elements
+    const loggedOutControls = document.getElementById("loggedOutControls");
+    const loggedInControls = document.getElementById("loggedInControls");
+    const activeUserLabel = document.getElementById("activeUserLabel");
+    const openLoginBtn = document.getElementById("openLoginBtn");
+    const openSignupBtn = document.getElementById("openSignupBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const hintLoginTrigger = document.getElementById("hintLoginTrigger");
+
+    const authModalBackdrop = document.getElementById("authModalBackdrop");
+    const authModalTitle = document.getElementById("authModalTitle");
+    const closeAuthModal = document.getElementById("closeAuthModal");
+    const tabLogin = document.getElementById("tabLogin");
+    const tabSignup = document.getElementById("tabSignup");
+    const authForm = document.getElementById("authForm");
+    const authUsername = document.getElementById("authUsername");
+    const authPin = document.getElementById("authPin");
+    const authError = document.getElementById("authError");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+
+    let currentUser = null; // { displayName, keySlug } or null when logged out
+    let authMode = "login"; // "login" or "signup"
+    let topZIndex = 10;
+    let activeNotes = [];
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 2800);
+    }
+
+    function updateEmptyState() {
+      const hasNotes = board.querySelectorAll(".sticky-note").length > 0;
+      emptyHint.classList.toggle("hidden", hasNotes);
+    }
+
+    function clearBoardNotes() {
+      board.querySelectorAll(".sticky-note").forEach((el) => el.remove());
+      activeNotes = [];
+      updateEmptyState();
+    }
+
+    // =========================================================================
+    // 4. AUTHENTICATION LOGIC (SIGN UP, LOG IN, LOG OUT WITH 4-DIGIT PIN)
+    // =========================================================================
+    function openAuthModal(mode = "login") {
+      setAuthMode(mode);
+      authError.classList.remove("visible");
+      authUsername.value = currentUser ? currentUser.displayName : "";
+      authPin.value = "";
+      authModalBackdrop.classList.add("open");
+      authModalBackdrop.setAttribute("aria-hidden", "false");
+      setTimeout(() => authUsername.focus(), 50);
+    }
+
+    function closeModal() {
+      authModalBackdrop.classList.remove("open");
+      authModalBackdrop.setAttribute("aria-hidden", "true");
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isLogin = mode === "login";
+      tabLogin.classList.toggle("active", isLogin);
+      tabSignup.classList.toggle("active", !isLogin);
+      authModalTitle.textContent = isLogin ? "Log In" : "Create Account";
+      authSubmitBtn.textContent = isLogin ? "Log In" : "Sign Up";
+      authError.classList.remove("visible");
+    }
+
+    function showAuthError(msg) {
+      authError.textContent = msg;
+      authError.classList.add("visible");
+    }
+
+    function updateAuthUI() {
+      if (currentUser) {
+        loggedOutControls.style.display = "none";
+        loggedInControls.style.display = "flex";
+        activeUserLabel.textContent = `@${currentUser.displayName}`;
+        welcomeTitle.textContent = `Hey ${currentUser.displayName}, what's the plan ?`;
+        usernameInput.value = currentUser.displayName;
+        usernameInput.readOnly = true;
+      } else {
+        loggedOutControls.style.display = "flex";
+        loggedInControls.style.display = "none";
+        welcomeTitle.textContent = "Hey BJ, what's the plan ?";
+        usernameInput.value = "BJ";
+        usernameInput.readOnly = false;
+      }
+    }
+
+    authPin.addEventListener("input", () => {
+      authPin.value = authPin.value.replace(/\D/g, "").slice(0, 4);
+    });
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawUsername = authUsername.value.trim();
+      const pin = authPin.value.trim();
+      const slug = normalizeUsername(rawUsername);
+
+      if (!rawUsername || !slug) {
+        showAuthError("Please enter a valid username.");
+        return;
+      }
+
+      if (!/^\d{4}$/.test(pin)) {
+        showAuthError("PIN must be exactly 4 digits (0-9).");
+        return;
+      }
+
+      const userKey = getUserAccountKey(rawUsername);
+      const existingRaw = localStorage.getItem(userKey);
+
+      if (authMode === "signup") {
+        if (existingRaw) {
+          showAuthError("That username already exists. Switch to Log In or pick another.");
+          return;
+        }
+
+        const accountRecord = {
+          displayName: rawUsername,
+          keySlug: slug,
+          pin: pin,
+          createdAt: new Date().toISOString()
+        };
+
+        localStorage.setItem(userKey, JSON.stringify(accountRecord));
+        currentUser = { displayName: rawUsername, keySlug: slug };
+        localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(currentUser));
+
+        closeModal();
+        updateAuthUI();
+        await loadNotes();
+        showToast(`Account created! Saved under key: ${getUserNotesKey(rawUsername)}`);
+      } else {
+        if (!existingRaw) {
+          showAuthError("User not found. Please Sign Up first.");
+          return;
+        }
+
+        const savedAccount = JSON.parse(existingRaw);
+        if (savedAccount.pin !== pin) {
+          showAuthError("Incorrect 4-digit PIN. Try again.");
+          authPin.value = "";
+          authPin.focus();
+          return;
+        }
+
+        currentUser = {
+          displayName: savedAccount.displayName,
+          keySlug: savedAccount.keySlug
+        };
+        localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(currentUser));
+
+        closeModal();
+        updateAuthUI();
+        await loadNotes();
+        showToast(`Welcome back, ${currentUser.displayName}!`);
+      }
+    });
+
+    async function handleLogout() {
+      const oldName = currentUser ? currentUser.displayName : "";
+      currentUser = null;
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+      updateAuthUI();
+      await loadNotes();
+      showToast(oldName ? `Logged out of ${oldName}.` : "Logged out.");
+    }
+
+    openLoginBtn.addEventListener("click", () => openAuthModal("login"));
+    openSignupBtn.addEventListener("click", () => openAuthModal("signup"));
+    hintLoginTrigger.addEventListener("click", () => openAuthModal("login"));
+    logoutBtn.addEventListener("click", handleLogout);
+    closeAuthModal.addEventListener("click", closeModal);
+    tabLogin.addEventListener("click", () => setAuthMode("login"));
+    tabSignup.addEventListener("click", () => setAuthMode("signup"));
+
+    authModalBackdrop.addEventListener("click", (e) => {
+      if (e.target === authModalBackdrop) closeModal();
+    });
+
+    // =========================================================================
+    // 5. SCATTER POSITIONING & DRAG-AND-DROP
+    // =========================================================================
+    function getScatterPosition() {
+      const noteWidth = window.innerWidth <= 680 ? 205 : 245;
+      const noteHeight = window.innerWidth <= 680 ? 155 : 185;
+      const padding = 24;
+      const topSafeZone = topBar.getBoundingClientRect().bottom + 22;
+
+      const minX = padding;
+      const maxX = Math.max(minX + 10, window.innerWidth - noteWidth - padding);
+      const minY = Math.min(topSafeZone, window.innerHeight - noteHeight - padding);
+      const maxY = Math.max(minY + 10, window.innerHeight - noteHeight - padding);
+
+      const x = Math.round(minX + Math.random() * (maxX - minX));
+      const y = Math.round(minY + Math.random() * (maxY - minY));
+      const rot = Number(((Math.random() - 0.5) * 11).toFixed(1));
+
+      return { x, y, rot };
+    }
+
+    function serializePosition(pos) {
+      return `x:${pos.x},y:${pos.y},rot:${pos.rot}`;
+    }
+
+    function parsePosition(posStr) {
+      if (!posStr) return getScatterPosition();
+      const xMatch = posStr.match(/x:(-?\d+)/);
+      const yMatch = posStr.match(/y:(-?\d+)/);
+      const rotMatch = posStr.match(/rot:(-?\d+(?:\.\d+)?)/);
+
+      if (xMatch && yMatch) {
+        return {
+          x: Math.min(Math.max(10, Number(xMatch[1])), Math.max(20, window.innerWidth - 220)),
+          y: Math.min(Math.max(90, Number(yMatch[1])), Math.max(120, window.innerHeight - 170)),
+          rot: rotMatch ? Number(rotMatch[1]) : 0
+        };
+      }
+      return getScatterPosition();
+    }
+
+    function makeDraggable(noteEl, noteObj) {
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let initialLeft = 0;
+      let initialTop = 0;
+
+      const onPointerDown = (e) => {
+        if (e.target.closest(".delete-note")) return;
+        isDragging = true;
+        topZIndex += 1;
+        noteEl.style.zIndex = topZIndex;
+        noteEl.classList.add("dragging");
+
+        startX = e.clientX;
+        startY = e.clientY;
+        initialLeft = noteEl.offsetLeft;
+        initialTop = noteEl.offsetTop;
+
+        noteEl.setPointerCapture(e.pointerId);
+      };
+
+      const onPointerMove = (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        const maxLeft = window.innerWidth - noteEl.offsetWidth - 8;
+        const maxTop = window.innerHeight - noteEl.offsetHeight - 8;
+
+        const nextLeft = Math.min(Math.max(8, initialLeft + dx), Math.max(8, maxLeft));
+        const nextTop = Math.min(Math.max(8, initialTop + dy), Math.max(8, maxTop));
+
+        noteEl.style.left = `${nextLeft}px`;
+        noteEl.style.top = `${nextTop}px`;
+      };
+
+      const onPointerUp = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        noteEl.classList.remove("dragging");
+        if (noteEl.hasPointerCapture(e.pointerId)) {
+          noteEl.releasePointerCapture(e.pointerId);
+        }
+        noteObj.position = serializePosition({
+          x: noteEl.offsetLeft,
+          y: noteEl.offsetTop,
+          rot: noteObj.rot || 0
+        });
+        saveLocalBackup();
+      };
+
+      noteEl.addEventListener("pointerdown", onPointerDown);
+      noteEl.addEventListener("pointermove", onPointerMove);
+      noteEl.addEventListener("pointerup", onPointerUp);
+    }
+
+    function renderStickyNote(noteObj) {
+      const pos = parsePosition(noteObj.position);
+      noteObj.rot = pos.rot;
+
+      const note = document.createElement("article");
+      note.className = "sticky-note";
+      note.style.left = `${pos.x}px`;
+      note.style.top = `${pos.y}px`;
+      note.style.transform = `rotate(${pos.rot}deg)`;
+      topZIndex += 1;
+      note.style.zIndex = topZIndex;
+
+      // Top row: Category pill + Delete button
+      const topRow = document.createElement("div");
+      topRow.className = "note-top";
+
+      const catBadge = document.createElement("span");
+      catBadge.className = "note-category-badge";
+      catBadge.textContent = noteObj.category || "General";
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "delete-note";
+      delBtn.setAttribute("aria-label", "Remove note");
+      delBtn.innerHTML = "×";
+      delBtn.addEventListener("click", () => {
+        note.remove();
+        activeNotes = activeNotes.filter((n) => n.id !== noteObj.id);
+        saveLocalBackup();
+        updateEmptyState();
+      });
+
+      topRow.appendChild(catBadge);
+      topRow.appendChild(delBtn);
+
+      // Middle: Note message
+      const textEl = document.createElement("div");
+      textEl.className = "note-text";
+      textEl.textContent = noteObj.message;
+
+      // Footer: Username + timestamp
+      const footerEl = document.createElement("div");
+      footerEl.className = "note-footer";
+
+      const authorEl = document.createElement("span");
